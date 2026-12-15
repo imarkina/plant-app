@@ -15,13 +15,13 @@ type Props = {
 };
 
 export const CareTab = ({ plantId, carePassport, onPhotoSelected }: Props) => {
-  const { tasks, loading, markDone, addTask } = useCareTasks(plantId);
+  const { tasks, loading, markDone, addTask, setIntervalDays } = useCareTasks(plantId);
 
   const hasPhotoTask = tasks.some((t) => t.type === 'photo');
 
   const handleDone = (taskId: string) => {
     void markDone(taskId);
-    emitToast('Отмечено ✓', 'success');
+    emitToast('Отмечено', 'success');
   };
 
   const handleCreatePhotoReminder = (intervalDays: number) => {
@@ -47,12 +47,12 @@ export const CareTab = ({ plantId, carePassport, onPhotoSelected }: Props) => {
   if (tasks.length === 0) {
     return (
       <div className="mt-6">
-        <div className="flex flex-col items-center gap-3 rounded-3xl border border-surface-glass-border bg-surface-glass p-8 text-center shadow-card backdrop-blur-xl backdrop-saturate-150">
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-surface-glass-border bg-bg-secondary p-8 text-center">
           <p className="text-body-sm text-text-muted">Задачи ухода ещё не настроены</p>
           <button
             type="button"
             onClick={() => void createDefaultTasks(plantId, addTask, carePassport)}
-            className="cursor-pointer rounded-full bg-brand px-6 py-3 text-button font-sans font-semibold text-white shadow-fab"
+            className="cursor-pointer rounded-xl bg-accent px-6 py-3 text-button text-text-inverse"
           >
             Создать план ухода
           </button>
@@ -63,7 +63,7 @@ export const CareTab = ({ plantId, carePassport, onPhotoSelected }: Props) => {
   }
 
   return (
-    <div className="mt-6">
+    <div className="mt-3">
       <div className="flex flex-col gap-2.5">
         {tasks.map((task) => (
           <CareTaskItem
@@ -71,6 +71,7 @@ export const CareTab = ({ plantId, carePassport, onPhotoSelected }: Props) => {
             task={task}
             onDone={() => handleDone(task.id)}
             onPhotoSelected={onPhotoSelected}
+            onIntervalChange={(days) => void setIntervalDays(task.id, days)}
           />
         ))}
       </div>

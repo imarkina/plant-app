@@ -21,8 +21,8 @@ export default defineConfig({
         description: 'Уход за растениями с AI-диагностикой',
         // Совпадает со светлой темой по умолчанию (tokens.css --color-bg-primary) —
         // это цвет сплэш-скрина и статус-бара при первом запуске PWA.
-        theme_color: '#f6f4fb',
-        background_color: '#f6f4fb',
+        theme_color: '#f6f7f4',
+        background_color: '#f6f7f4',
         display: 'standalone',
         icons: [
           {

@@ -23,13 +23,13 @@ export const ChatInput = ({ disabled, onSend, onStop }: Props) => {
   return (
     <form
       onSubmit={handleSubmit}
-      className="sticky bottom-[calc(96px+env(safe-area-inset-bottom))] flex items-center gap-2 rounded-full border border-surface-glass-border bg-surface-glass p-2 shadow-card backdrop-blur-xl backdrop-saturate-150 desktop:bottom-4"
+      className="sticky bottom-[calc(76px+env(safe-area-inset-bottom))] flex items-center gap-2 rounded-full border border-surface-glass-border bg-surface-glass p-2 shadow-card backdrop-blur-xl backdrop-saturate-150 desktop:bottom-4"
     >
       <input
         type="text"
         value={text}
         onChange={(event) => setText(event.target.value)}
-        placeholder="Спросите об уходе за растением..."
+        placeholder="Например: почему желтеют листья?"
         disabled={disabled}
         className="min-w-0 flex-1 bg-transparent px-3 py-2 text-body font-sans text-text-primary outline-none placeholder:text-text-muted"
       />

@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { PhotoActionSheet } from './PhotoActionSheet';
 import type { Plant } from '../models/plant.types';
 import { useAddPhoto } from '../hooks/useAddPhoto';
 import { useCareTasks } from '../../care-tasks/hooks/useCareTasks';
@@ -16,9 +18,8 @@ import { Toast } from '../../../shared/ui/components/Toast/Toast';
 import { useToast } from '../../../shared/ui/hooks/useToast';
 
 const PLANT_DETAIL_TABS = [
-  { id: 'overview', label: 'Обзор' },
-  { id: 'care', label: 'Уход' },
-  { id: 'album', label: 'Альбом' },
+  { id: 'overview', label: 'Состояние' },
+  { id: 'album', label: 'Фото' },
   { id: 'settings', label: 'Настройки' },
 ];
 
@@ -29,19 +30,20 @@ type Props = {
 export const PlantDetailTabs = ({ plant }: Props) => {
   const [activeTab, setActiveTab] = useState('overview');
   const { addPhotoFromFile } = useAddPhoto(plant.id);
-  const { tasks, markDone } = useCareTasks(plant.id);
+  const { markDone } = useCareTasks(plant.id);
   const { locations } = useLocations();
   const { message: toast, type: toastType, showToast } = useToast();
   const [celebrate, setCelebrate] = useState(false);
+  const [photoOpen, setPhotoOpen] = useState(false);
+  const navigate = useNavigate();
 
-  const wateringTask = tasks.find((task) => task.type === 'watering') ?? null;
   const location = locations.find((l) => l.id === plant.locationId);
 
   const handlePhotoSelected = async (task: CareTask, file: File) => {
     await addPhotoFromFile(file);
     await markDone(task.id);
     setCelebrate(true);
-    showToast('Отлично! Таймлайн обновлён 🌿');
+    showToast('Фото добавлено');
   };
 
   return (
@@ -56,13 +58,17 @@ export const PlantDetailTabs = ({ plant }: Props) => {
       <Tabs tabs={PLANT_DETAIL_TABS} active={activeTab} onChange={setActiveTab} />
 
       {activeTab === 'overview' && (
-        <PlantOverviewTab plant={plant} wateringTask={wateringTask} onOpenAlbum={() => setActiveTab('album')} />
-      )}
-      {activeTab === 'care' && (
-        <CareTab
-          plantId={plant.id}
-          carePassport={plant.photos[0]?.analysis?.carePassport}
-          onPhotoSelected={(task, file) => void handlePhotoSelected(task, file)}
+        <PlantOverviewTab
+          plant={plant}
+          onAsk={() => void navigate(`/chat?plant=${plant.id}`)}
+          onCheckPhoto={() => setPhotoOpen(true)}
+          care={
+            <CareTab
+              plantId={plant.id}
+              carePassport={plant.photos[0]?.analysis?.carePassport}
+              onPhotoSelected={(task, file) => void handlePhotoSelected(task, file)}
+            />
+          }
         />
       )}
       {activeTab === 'album' && (
@@ -72,6 +78,7 @@ export const PlantDetailTabs = ({ plant }: Props) => {
       )}
       {activeTab === 'settings' && <PlantSettingsTab plant={plant} />}
 
+      <PhotoActionSheet open={photoOpen} plantId={plant.id} onClose={() => setPhotoOpen(false)} />
       <Confetti active={celebrate} onDone={() => setCelebrate(false)} />
       <Toast message={toast} type={toastType} />
     </>
