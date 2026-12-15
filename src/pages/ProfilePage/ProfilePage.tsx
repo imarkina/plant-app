@@ -250,9 +250,12 @@ export const ProfilePage = () => {
         <div className="mt-1 divide-y divide-surface-glass-border">
           {[
             { to: '/calendar', icon: <CalendarDays size={18} />, title: 'Календарь ухода', subtitle: 'Все дела на месяц' },
-            ...(locations.length === 0
-              ? [{ to: '/locations', icon: <Home size={18} />, title: 'Комнаты', subtitle: 'Где стоят растения и сколько там света' }]
-              : []),
+            {
+              to: '/locations',
+              icon: <Home size={18} />,
+              title: 'Комнаты',
+              subtitle: locations.length > 0 ? 'Добавить, переименовать, указать свет' : 'Где стоят растения и сколько там света',
+            },
             { to: '/wishlist', icon: <Heart size={18} />, title: 'Хочу купить', subtitle: 'Растения на будущее' },
           ].map((item) => (
             <Link key={item.to} to={item.to} className="block">

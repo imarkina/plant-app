@@ -48,9 +48,15 @@ export function getOverdueDays(task: CareTask, now: number): number {
 /**
  * Пропустили больше двух циклов подряд (и не меньше недели) — значит, расписание
  * разошлось с реальностью. Задача ни разу не выполнялась (lastDoneAt = null) сюда не
- * попадает: для неё «просрочки» нет, она просто стоит в плане на сегодня.
+ * попадает: для неё «просрочки» нет, она просто стоит в плане на сегодня. Фото-задачи
+ * тоже не попадают — см. комментарий внутри.
  */
 export function isStale(task: CareTask, now: number): boolean {
+  // Фото нельзя «отметить без снимка», а за пропущенные фото уже отвечает
+  // shouldApplyPhotoBackoff (реже напоминает), — два механизма на один сигнал не нужны.
+  if (task.type === 'photo') {
+    return false;
+  }
   const overdue = getOverdueDays(task, now);
   return overdue > Math.max(task.intervalDays * 2, STALE_MIN_OVERDUE_DAYS);
 }

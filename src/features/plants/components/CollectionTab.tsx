@@ -2,7 +2,12 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { Plant } from '../models/plant.types';
 import { PlantGrid } from './PlantGrid';
-import { ALL_ROOMS_OPTION, CollectionFilters, NO_ROOM_OPTION, type CollectionFiltersValue } from './CollectionFilters';
+import {
+  ALL_ROOMS_OPTION,
+  CollectionFilters,
+  NO_ROOM_OPTION,
+  type CollectionFiltersValue,
+} from './CollectionFilters';
 import { useLocations } from '../../locations/hooks/useLocations';
 import { useCareTasksForPlants } from '../../care-tasks';
 import { plantDisplayName } from '../models/plant-display';
@@ -32,20 +37,28 @@ export const CollectionTab = ({ plants }: Props) => {
     [locations],
   );
 
-  const filteredPlants = plants.filter((plant) => {
-    const search = filters.search.trim().toLowerCase();
+  // Скрытые фильтры не должны действовать: иначе после удаления растения список
+  // может опустеть без способа сбросить выбор.
+  const filteredPlants = !showFilters
+    ? plants
+    : plants.filter((plant) => {
+        const search = filters.search.trim().toLowerCase();
 
-    if (search && !plantDisplayName(plant).toLowerCase().includes(search)) {
-      return false;
-    }
-    if (filters.roomId === NO_ROOM_OPTION && plant.locationId) {
-      return false;
-    }
-    if (filters.roomId !== ALL_ROOMS_OPTION && filters.roomId !== NO_ROOM_OPTION && plant.locationId !== filters.roomId) {
-      return false;
-    }
-    return true;
-  });
+        if (search && !plantDisplayName(plant).toLowerCase().includes(search)) {
+          return false;
+        }
+        if (filters.roomId === NO_ROOM_OPTION && plant.locationId) {
+          return false;
+        }
+        if (
+          filters.roomId !== ALL_ROOMS_OPTION &&
+          filters.roomId !== NO_ROOM_OPTION &&
+          plant.locationId !== filters.roomId
+        ) {
+          return false;
+        }
+        return true;
+      });
 
   return (
     <div>

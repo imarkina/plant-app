@@ -44,6 +44,10 @@ describe('isStale', () => {
     expect(isStale(task({ intervalDays: 21, lastDoneAt: NOW - 70 * DAY }), NOW)).toBe(true);
   });
 
+  it('не считает давней задачу на фото: её нельзя отметить без снимка', () => {
+    expect(isStale(task({ type: 'photo', intervalDays: 7, lastDoneAt: NOW - 30 * DAY }), NOW)).toBe(false);
+  });
+
   it('не считает давней задачу без единого выполнения', () => {
     expect(isStale(task({ lastDoneAt: null }), NOW)).toBe(false);
   });

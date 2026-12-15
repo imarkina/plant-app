@@ -38,7 +38,7 @@ export const CareTaskItem = ({ task, onDone, onPhotoSelected, onIntervalChange }
 
   const dueClass = status === 'overdue' ? 'font-semibold text-warn' : 'text-text-muted';
   const stepButton =
-    'flex size-9 cursor-pointer items-center justify-center rounded-lg border border-surface-glass-border text-text-secondary disabled:cursor-default disabled:opacity-40';
+    'flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-surface-glass-border text-text-secondary disabled:cursor-default disabled:opacity-40';
 
   const handlePhotoChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -49,18 +49,43 @@ export const CareTaskItem = ({ task, onDone, onPhotoSelected, onIntervalChange }
   };
 
   return (
-    <div
-      className="flex flex-wrap items-center gap-3 rounded-2xl border border-surface-glass-border bg-bg-secondary p-3"
-    >
-      <div className={`flex size-11 shrink-0 items-center justify-center rounded-xl bg-bg-tertiary ${iconClassName}`}>
-        <Icon size={20} />
+    <div className="rounded-2xl border border-surface-glass-border bg-bg-secondary p-3">
+      <div className="flex items-center gap-3">
+        <div className={`flex size-11 shrink-0 items-center justify-center rounded-xl bg-bg-tertiary ${iconClassName}`}>
+          <Icon size={20} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-body-sm font-semibold text-text-primary">{label}</p>
+          <p className={`mt-0.5 truncate text-caption ${dueClass}`}>
+            {task.lastDoneAt === null ? 'Ещё не делали' : formatDue(nextDue)}
+          </p>
+        </div>
+        {task.type === 'photo' ? (
+          <label className="shrink-0 cursor-pointer rounded-xl bg-accent px-4 py-2.5 text-button text-text-inverse">
+            <input
+              type="file"
+              accept="image/*"
+              capture="environment"
+              onChange={handlePhotoChange}
+              className="hidden"
+            />
+            Сделать фото
+          </label>
+        ) : (
+          status !== 'ok' && (
+            <button
+              type="button"
+              onClick={onDone}
+              className="shrink-0 cursor-pointer rounded-xl bg-accent px-4 py-2.5 text-button text-text-inverse"
+            >
+              Сделано
+            </button>
+          )
+        )}
       </div>
-      <div className="min-w-0 flex-1">
-        <p className="text-body-sm font-semibold text-text-primary">{label}</p>
-        <p className={`mt-0.5 truncate text-caption ${dueClass}`}>
-          {task.lastDoneAt === null ? 'Ещё не делали' : formatDue(nextDue)}
-        </p>
-        <div className="mt-1.5 flex items-center gap-1.5">
+      <div className="mt-2 flex items-center justify-between gap-2 border-t border-surface-glass-border pt-2">
+        <span className="text-caption text-text-muted">Частота</span>
+        <div className="flex items-center gap-1">
           <button
             type="button"
             aria-label="Чаще"
@@ -70,7 +95,7 @@ export const CareTaskItem = ({ task, onDone, onPhotoSelected, onIntervalChange }
           >
             <Minus size={14} />
           </button>
-          <span className="min-w-28 text-center text-caption text-text-secondary">
+          <span className="min-w-28 text-center text-body-sm text-text-secondary">
             {formatFrequency(task.intervalDays)}
           </span>
           <button
@@ -84,28 +109,6 @@ export const CareTaskItem = ({ task, onDone, onPhotoSelected, onIntervalChange }
           </button>
         </div>
       </div>
-      {task.type === 'photo' ? (
-        <label className="shrink-0 cursor-pointer rounded-xl bg-accent px-4 py-2.5 text-button text-text-inverse">
-          <input
-            type="file"
-            accept="image/*"
-            capture="environment"
-            onChange={handlePhotoChange}
-            className="hidden"
-          />
-          Сделать фото
-        </label>
-      ) : (
-        status !== 'ok' && (
-          <button
-            type="button"
-            onClick={onDone}
-            className="shrink-0 cursor-pointer rounded-xl bg-accent px-4 py-2.5 text-button text-text-inverse"
-          >
-            Сделано
-          </button>
-        )
-      )}
     </div>
   );
 };

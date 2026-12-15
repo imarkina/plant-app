@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { Header } from '../../shared/ui/components/Header/Header';
 import { useChat, ChatInput, ChatMessageList } from '../../features/chat';
+import { ProfileAvatarLink } from '../../features/auth';
 import { plantDisplayName, plantHealthBucket, plantSpeciesLabel, usePlantsContext } from '../../features/plants';
 
 /** Подсказки строятся из коллекции пользователя, а не из абстрактных примеров. */
@@ -38,7 +39,7 @@ export const ChatPage = () => {
   return (
     // Высота экрана минус нижняя навигация: поле ввода стоит внизу даже в пустом чате.
     <div className="flex min-h-[calc(100dvh-6rem)] flex-col desktop:min-h-[calc(100dvh-3rem)]">
-      <Header title="Помощник" />
+      <Header title="Помощник" action={<ProfileAvatarLink />} />
 
       {plantName && (
         <div className="-mt-2 mb-3 inline-flex items-center gap-2 rounded-full bg-accent-glow py-1 pr-1 pl-3 text-body-sm font-semibold text-accent">
@@ -47,7 +48,7 @@ export const ChatPage = () => {
             type="button"
             onClick={() => setSearchParams({})}
             aria-label="Спрашивать не про конкретное растение"
-            className="flex size-8 cursor-pointer items-center justify-center rounded-full hover:bg-bg-tertiary"
+            className="-my-2 flex size-11 cursor-pointer items-center justify-center rounded-full hover:bg-bg-tertiary"
           >
             <X size={14} />
           </button>

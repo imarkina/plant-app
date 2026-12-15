@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, Camera, ChevronRight, Leaf } from 'lucide-react';
-import { useAuthContext } from '../../features/auth';
+import { ProfileAvatarLink } from '../../features/auth';
 import {
   PhotoActionSheet,
   plantDisplayName,
@@ -15,7 +15,7 @@ import {
   type CareTask,
   type CareTaskType,
 } from '../../features/care-tasks';
-import { deriveDisplayName, pluralDays, pluralizeRu } from '../../shared/helpers';
+import { pluralDays, pluralizeRu } from '../../shared/helpers';
 import { Header } from '../../shared/ui/components/Header/Header';
 import { Toast } from '../../shared/ui/components/Toast/Toast';
 import { useToast } from '../../shared/ui/hooks/useToast';
@@ -43,15 +43,6 @@ function formatTodayDate(now: number): string {
   return raw.charAt(0).toUpperCase() + raw.slice(1);
 }
 
-function initials(name: string): string {
-  return name
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join('');
-}
-
 const PlantThumb = ({ plant }: { plant: Plant }) => {
   const url = plant.photos.find((photo) => photo.imageUrl)?.imageUrl;
   return (
@@ -67,7 +58,6 @@ function getNow(): number {
 }
 
 export const HomePage = () => {
-  const { user } = useAuthContext();
   const { plants, loading } = usePlantsContext();
   const plantIds = useMemo(() => plants.map((plant) => plant.id), [plants]);
   const { tasksByPlantId, loading: tasksLoading, markDone, postpone, applyPhotoBackoff } =
@@ -77,8 +67,18 @@ export const HomePage = () => {
   const [photoOpen, setPhotoOpen] = useState(false);
   const [showAllStale, setShowAllStale] = useState(false);
   const backoffChecked = useRef(false);
-  // Время фиксируем при монтировании: иначе useMemo плана пересчитывался бы на каждый рендер.
-  const [now] = useState(getNow);
+  // Время фиксируем, чтобы useMemo плана не пересчитывался на каждый рендер, но
+  // обновляем, когда приложение возвращается на экран: PWA может висеть в фоне через полночь.
+  const [now, setNow] = useState(getNow);
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === 'visible') {
+        setNow(getNow());
+      }
+    };
+    document.addEventListener('visibilitychange', refresh);
+    return () => document.removeEventListener('visibilitychange', refresh);
+  }, []);
 
   useEffect(() => {
     if (backoffChecked.current || tasksLoading || tasksByPlantId.size === 0) {
@@ -93,16 +93,7 @@ export const HomePage = () => {
   const plantById = useMemo(() => new Map(plants.map((plant) => [plant.id, plant])), [plants]);
   const sickPlants = plants.filter((plant) => plantHealthBucket(plant) === 'sick');
 
-  const displayName = deriveDisplayName(user?.email ?? null);
-  const avatar = (
-    <Link
-      to="/profile"
-      aria-label="Профиль"
-      className="flex size-11 items-center justify-center rounded-full bg-accent-glow text-body font-bold text-accent desktop:hidden"
-    >
-      {initials(displayName)}
-    </Link>
-  );
+  const avatar = <ProfileAvatarLink />;
 
   const openPhoto = (plantId: string | null) => {
     setPhotoFor(plantId);
@@ -283,7 +274,7 @@ export const HomePage = () => {
                   <button
                     type="button"
                     onClick={() => void postpone(tasks.map((task) => task.id)).then(() => showToast('Перенесли на завтра'))}
-                    className="cursor-pointer pt-1 text-body-sm font-semibold text-accent"
+                    className="-ml-2 inline-flex min-h-11 cursor-pointer items-center px-2 text-body-sm font-semibold text-accent"
                   >
                     Отложить на завтра
                   </button>
