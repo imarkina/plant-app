@@ -1,39 +1,42 @@
 import { NavLink } from 'react-router-dom';
-import { Calendar, Heart, Home, Leaf, User } from 'lucide-react';
+import { Camera, Leaf, MessageCircle, Sun } from 'lucide-react';
 
-const items = [
-  { to: '/', label: 'Главная', icon: Home, end: true },
-  { to: '/collection', label: 'Коллекция', icon: Leaf, end: false },
-  { to: '/calendar', label: 'Календарь', icon: Calendar, end: false },
-  { to: '/wishlist', label: 'Вишлист', icon: Heart, end: false },
-  { to: '/profile', label: 'Профиль', icon: User, end: false },
-];
+const LINK = 'flex h-14 flex-col items-center justify-center gap-1 text-nav transition-colors duration-100';
 
-export const BottomNav = () => {
+type Props = {
+  /** Центральная кнопка: проверить растение или добавить новое по фото. */
+  onPhoto: () => void;
+};
+
+/**
+ * Мобильная навигация: четыре подписанных пункта. Профиль — аватар на экране
+ * «Сегодня», календарь и вишлист — в профиле (раньше были отдельными вкладками,
+ * а чат был недоступен совсем).
+ */
+export const BottomNav = ({ onPhoto }: Props) => {
+  const linkClass = ({ isActive }: { isActive: boolean }) =>
+    `${LINK} ${isActive ? 'text-accent' : 'text-text-muted'}`;
+
   return (
-    <nav className="fixed bottom-[calc(16px+env(safe-area-inset-bottom))] left-1/2 z-[var(--z-nav)] flex w-[calc(100%-32px)] max-w-[408px] -translate-x-1/2 items-center justify-around rounded-full border border-surface-glass-border bg-[var(--color-tab-bar)] px-2 py-2.5 backdrop-blur-xl backdrop-saturate-150 shadow-elevated desktop:hidden">
-      {items.map(({ to, label, icon: Icon, end }) => (
-        <NavLink
-          key={to}
-          to={to}
-          end={end}
-          className="flex flex-col items-center gap-1 rounded-2xl px-4 py-2 text-text-muted transition-colors duration-100"
-        >
-          {({ isActive }) => (
-            <>
-              {/* Активная иконка в круглом градиентном фоне (раздел 7: мобильный таб-бар). */}
-              <span
-                className={`flex size-9 items-center justify-center rounded-full transition-colors duration-200 ${
-                  isActive ? 'bg-brand text-white' : ''
-                }`}
-              >
-                <Icon size={20} strokeWidth={2} />
-              </span>
-              <span className="sr-only">{label}</span>
-            </>
-          )}
-        </NavLink>
-      ))}
+    <nav className="fixed inset-x-0 bottom-0 z-[var(--z-nav)] grid grid-cols-4 border-t border-surface-glass-border bg-[var(--color-tab-bar)] pt-1 pb-[max(8px,env(safe-area-inset-bottom))] desktop:hidden">
+      <NavLink to="/" end className={linkClass}>
+        <Sun size={22} />
+        Сегодня
+      </NavLink>
+      <NavLink to="/collection" className={linkClass}>
+        <Leaf size={22} />
+        Растения
+      </NavLink>
+      <button type="button" onClick={onPhoto} className={`${LINK} cursor-pointer text-text-secondary`}>
+        <span className="flex h-8 w-11 items-center justify-center rounded-xl bg-accent text-text-inverse">
+          <Camera size={20} />
+        </span>
+        Фото
+      </button>
+      <NavLink to="/chat" className={linkClass}>
+        <MessageCircle size={22} />
+        Помощник
+      </NavLink>
     </nav>
   );
 };

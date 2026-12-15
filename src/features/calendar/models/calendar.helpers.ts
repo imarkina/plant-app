@@ -1,5 +1,8 @@
 import type { CareTask } from '../../care-tasks';
 import type { Plant } from '../../plants/models/plant.types';
+// Чистые модели напрямую, а не через барель features/plants: барель тянет компоненты и
+// клиент Supabase, а этот хелпер тестируется в Node без окружения.
+import { plantDisplayName } from '../../plants/models/plant-display';
 import type { CalendarEvent, CalendarEventStatus } from './calendar.types';
 
 /**
@@ -125,7 +128,7 @@ export function buildCalendarEvents(
   const events: CalendarEvent[] = [];
 
   for (const plant of plants) {
-    const plantName = plant.photos[0]?.analysis?.identification.commonName ?? plant.name;
+    const plantName = plantDisplayName(plant);
     const plantAvatarUrl = plant.photos[0]?.imageUrl;
     const tasks = tasksByPlantId.get(plant.id) ?? [];
 

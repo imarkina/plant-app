@@ -5,8 +5,8 @@ const STORAGE_KEY = 'theme';
 
 /** Совпадают с --color-bg-primary в tokens.css — держим статус-бар/чёлку в цвет темы. */
 const THEME_COLOR: Record<Theme, string> = {
-  light: '#f6f4fb',
-  dark: '#26233b',
+  light: '#f6f7f4',
+  dark: '#141a17',
 };
 
 function readStoredTheme(): Theme {

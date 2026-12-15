@@ -50,8 +50,9 @@ export const ChatMessageList = ({ messages, onRetry }: Props) => {
 
   if (messages.length === 0) {
     return (
-      <p className="mt-6 text-body-sm text-text-muted">
-        Спросите что-нибудь об уходе за растениями.
+      <p className="mt-2 text-body text-text-secondary">
+        Спросите про уход или про конкретное растение. Помощник видит вашу коллекцию, задачи и прошлые
+        диагнозы.
       </p>
     );
   }

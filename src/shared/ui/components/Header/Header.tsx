@@ -1,30 +1,29 @@
-import { useThemeContext } from '../../hooks/useThemeContext';
-import { Leaf, Moon, Sun } from 'lucide-react';
+import type { ReactNode } from 'react';
 
 type Props = {
   title?: string;
+  /** Подзаголовок под заголовком: дата, сводка. */
+  subtitle?: ReactNode;
+  /** Действие справа от заголовка (кнопка «Добавить», аватар профиля). */
+  action?: ReactNode;
 };
 
-export const Header = ({ title }: Props) => {
-  const { theme, toggle } = useThemeContext();
+/**
+ * Заголовок страницы. Переключатель темы отсюда убран: он дублировал профиль,
+ * а по умолчанию тема и так следует системной.
+ */
+export const Header = ({ title, subtitle, action }: Props) => {
+  if (!title && !action) {
+    return null;
+  }
 
   return (
-    <>
-      <header className="flex items-center justify-between py-4 desktop:hidden">
-        <div className="flex items-center text-accent">
-          <Leaf />
-        </div>
-        <button
-          type="button"
-          onClick={toggle}
-          className="flex size-10 desktop:size-11 cursor-pointer items-center justify-center rounded-md desktop:rounded-lg border border-surface-glass-border bg-bg-tertiary text-text-primary transition-all duration-100 hover:bg-bg-secondary active:scale-[0.9]"
-        >
-          {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
-        </button>
-      </header>
-      {title && (
-        <h1 className="mb-6 text-hero desktop:text-hero-lg text-text-primary">{title}</h1>
-      )}
-    </>
+    <header className="mb-5 flex items-start justify-between gap-3 pt-1">
+      <div className="min-w-0">
+        {title && <h1 className="text-h1 desktop:text-h1-lg text-text-primary">{title}</h1>}
+        {subtitle && <div className="mt-1 text-body-sm text-text-muted">{subtitle}</div>}
+      </div>
+      {action && <div className="shrink-0">{action}</div>}
+    </header>
   );
 };

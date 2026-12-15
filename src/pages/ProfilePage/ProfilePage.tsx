@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Bell, ChevronRight, Download, LogOut, Moon, User } from 'lucide-react';
+import { Bell, CalendarDays, ChevronRight, Download, Heart, Home, LogOut, Moon, User } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuthContext } from '../../features/auth';
 import { usePlantsContext } from '../../features/plants/hooks/usePlantsContext';
@@ -32,7 +32,7 @@ function downloadJson(filename: string, data: unknown) {
 }
 
 const StatTile = ({ value, label }: { value: number; label: string }) => (
-  <div className="rounded-xl border border-surface-glass-border bg-surface-glass p-4 text-center shadow-card backdrop-blur-xl backdrop-saturate-150">
+  <div className="rounded-xl border border-surface-glass-border bg-bg-secondary p-4 text-center">
     <p className="text-h2 text-text-primary">{value}</p>
     <p className="mt-1 text-caption text-text-muted">{label}</p>
   </div>
@@ -84,6 +84,16 @@ export const ProfilePage = () => {
       await unsubscribe();
     }
   };
+
+  // Честный статус: раньше переключатель показывал сохранённое желание, даже когда
+  // браузер так и не подписался и уведомления не могли прийти.
+  const pushStatus = !settings.pushEnabled
+    ? 'Выключены'
+    : !PUSH_SUPPORTED
+      ? 'Этот браузер не умеет push — уведомления не придут'
+      : subscribed
+        ? 'Работают на этом устройстве'
+        : 'Включены, но устройство не подписано — уведомления не придут';
 
   const plantsByLocation = new Map<string, number>();
   for (const plant of plants) {
@@ -147,33 +157,33 @@ export const ProfilePage = () => {
         </div>
       )}
 
-      <div className="mt-6 rounded-3xl border border-surface-glass-border bg-surface-glass p-4 shadow-card backdrop-blur-xl backdrop-saturate-150">
+      <div className="mt-6 rounded-2xl border border-surface-glass-border bg-bg-secondary p-4">
         <p className="text-label text-text-muted uppercase">Настройки</p>
         <div className="mt-1 divide-y divide-surface-glass-border">
-          <SettingsRow icon={<Moon size={18} />} title="Тёмная тема" subtitle="Переключить оформление">
+          <SettingsRow icon={<Moon size={18} />} title="Тёмная тема" subtitle="Оформление приложения">
             <Switch checked={theme === 'dark'} onChange={toggle} label="Тёмная тема" />
           </SettingsRow>
 
           <button type="button" onClick={handleExport} className="w-full cursor-pointer text-left">
             <SettingsRow icon={<Download size={18} />} title="Экспорт данных" subtitle="Скачать коллекцию в JSON">
               <span className="text-body-sm font-semibold text-text-secondary">
-                {exported ? 'Готово ✓' : ''}
+                {exported ? 'Готово' : ''}
               </span>
             </SettingsRow>
           </button>
         </div>
       </div>
 
-      <div className="mt-6 rounded-3xl border border-surface-glass-border bg-surface-glass p-4 shadow-card backdrop-blur-xl backdrop-saturate-150">
+      <div className="mt-6 rounded-2xl border border-surface-glass-border bg-bg-secondary p-4">
         <p className="text-label text-text-muted uppercase">Напоминания</p>
         <div className="mt-1 divide-y divide-surface-glass-border">
-          <SettingsRow icon={<Bell size={18} />} title="Push-уведомления" subtitle="Полив, подкормка, опрыскивание и фото">
+          <SettingsRow icon={<Bell size={18} />} title="Push-уведомления" subtitle={pushStatus}>
             <Switch checked={settings.pushEnabled} onChange={(checked) => void handlePushToggle(checked)} label="Push-уведомления" />
           </SettingsRow>
 
           {settings.pushEnabled && (
             <>
-              <SettingsRow icon="⏰" title="Время напоминания" subtitle="Во сколько присылать">
+              <SettingsRow icon={<Bell size={18} />} title="Время напоминания" subtitle="Во сколько присылать">
                 <input
                   type="time"
                   value={settings.reminderTime}
@@ -184,11 +194,11 @@ export const ProfilePage = () => {
             </>
           )}
 
-          <SettingsRow icon="🔥" title="Streak-напоминания" subtitle="Подбадривать за серию недель">
+          <SettingsRow icon={<CalendarDays size={18} />} title="Напоминать о фото" subtitle="Раз в неделю — чтобы видеть, как растение меняется">
             <Switch
               checked={settings.streakRemindersEnabled}
               onChange={(checked) => void updateSettings({ streakRemindersEnabled: checked })}
-              label="Streak-напоминания"
+              label="Напоминать о фото"
             />
           </SettingsRow>
         </div>
@@ -203,7 +213,7 @@ export const ProfilePage = () => {
       </div>
 
       {locations.length > 0 && (
-        <div className="mt-6 rounded-3xl border border-surface-glass-border bg-surface-glass p-4 shadow-card backdrop-blur-xl backdrop-saturate-150">
+        <div className="mt-6 rounded-2xl border border-surface-glass-border bg-bg-secondary p-4">
           <p className="text-label text-text-muted uppercase">Локации</p>
           <div className="mt-1 divide-y divide-surface-glass-border">
             {locations.map((location) => {
@@ -234,6 +244,25 @@ export const ProfilePage = () => {
           </div>
         </div>
       )}
+
+      <div className="mt-6 rounded-2xl border border-surface-glass-border bg-bg-secondary p-4">
+        <p className="text-label text-text-muted uppercase">Дополнительно</p>
+        <div className="mt-1 divide-y divide-surface-glass-border">
+          {[
+            { to: '/calendar', icon: <CalendarDays size={18} />, title: 'Календарь ухода', subtitle: 'Все дела на месяц' },
+            ...(locations.length === 0
+              ? [{ to: '/locations', icon: <Home size={18} />, title: 'Комнаты', subtitle: 'Где стоят растения и сколько там света' }]
+              : []),
+            { to: '/wishlist', icon: <Heart size={18} />, title: 'Хочу купить', subtitle: 'Растения на будущее' },
+          ].map((item) => (
+            <Link key={item.to} to={item.to} className="block">
+              <SettingsRow icon={item.icon} title={item.title} subtitle={item.subtitle}>
+                <ChevronRight size={18} className="shrink-0 text-text-muted" />
+              </SettingsRow>
+            </Link>
+          ))}
+        </div>
+      </div>
 
       <button
         type="button"

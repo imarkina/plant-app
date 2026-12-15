@@ -24,7 +24,7 @@ body::before {
   content: '';
   position: fixed;
   inset: 0;
-  /* Ниже BlobBackground (-z-10 через Tailwind) — размытые пятна должны быть видны поверх этого плоского слоя. */
+  /* Плоский фон страницы: --background-image-page теперь none (v5 "Calm Garden"). */
   z-index: -20;
   background-image: var(--background-image-page);
 }

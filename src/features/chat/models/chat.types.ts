@@ -18,4 +18,7 @@ export interface ChatMessage {
   parts: MessagePart[];
   status: 'streaming' | 'done' | 'stopped' | 'error';
   errorText?: string;
+  /** Для вопросов пользователя: о каком растении спрашивали (повтор отправит тот же контекст). */
+  plantName?: string;
+  plantSpecies?: string;
 }

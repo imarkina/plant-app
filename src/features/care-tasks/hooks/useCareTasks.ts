@@ -35,6 +35,24 @@ export const useCareTasks = (plantId: string) => {
     onSuccess: (taskId) => {
       const doneAt = Date.now();
       patchTasks((current) => current.map((task) => (task.id === taskId ? { ...task, lastDoneAt: doneAt } : task)));
+      // Экран «Сегодня» и сетка растений держат общий кэш по списку растений.
+      void queryClient.invalidateQueries({ queryKey: ['care-tasks', 'plants'] });
+    },
+  });
+
+  const setIntervalMutation = useMutation({
+    mutationFn: async ({ taskId, intervalDays }: { taskId: string; intervalDays: number }) => {
+      const task = tasks.find((t) => t.id === taskId);
+      if (!task) {
+        throw new Error('care task not found');
+      }
+      const updated = { ...task, intervalDays };
+      await careTasksRepository.updateCareTask(updated);
+      return updated;
+    },
+    onSuccess: (updated) => {
+      patchTasks((current) => current.map((task) => (task.id === updated.id ? updated : task)));
+      void queryClient.invalidateQueries({ queryKey: ['care-tasks', 'plants'] });
     },
   });
 
@@ -53,5 +71,8 @@ export const useCareTasks = (plantId: string) => {
     loading: tasksQuery.isPending,
     markDone: (taskId: string) => markDoneMutation.mutateAsync(taskId).then(() => undefined),
     addTask: (task: CareTask) => addTaskMutation.mutateAsync(task).then(() => undefined),
+    /** Пользователь правит интервал, который предложил AI. */
+    setIntervalDays: (taskId: string, intervalDays: number) =>
+      setIntervalMutation.mutateAsync({ taskId, intervalDays }).then(() => undefined),
   };
 };

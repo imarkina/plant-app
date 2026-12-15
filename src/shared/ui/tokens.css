@@ -1,7 +1,9 @@
 @import 'tailwindcss';
 
 /*
- * Plant Parent OS — Design System v4.0 "Aurora Glass" (2026-09-20).
+ * Plant Parent OS — Design System v5.0 "Calm Garden" (2026-12-15): спокойный фон без пятен,
+ * один зелёный акцент, статусы тремя цветами, без стекла. Имена токенов прежние.
+ * История: v4.0 "Aurora Glass" (2026-09-20).
  * Переход с "Dopamine Garden" v3.0: та же архитектура токенов (семантические
  * имена, которые уже используют компоненты — --color-accent, --shadow-card,
  * --background-image-blob-1 и т.д.), но новая палитра/стекло/тени/шрифты по
@@ -17,59 +19,59 @@
   --breakpoint-wide: 1440px;
 
   /* ── Цвета — значения светлой темы "Aurora", тёмная "Dusk" переопределяет ниже ── */
-  --color-bg-primary: #f6f4fb;
+  --color-bg-primary: #f6f7f4;
   --color-bg-secondary: #ffffff;
-  --color-bg-tertiary: #ece8f7;
+  --color-bg-tertiary: #eef1ec;
   --color-bg-elevated: #ffffff;
-  --color-surface-glass: rgba(255, 255, 255, 0.45);
+  --color-surface-glass: #ffffff;
   /* glass/2 (раздел 2.4) — вторичные панели/чипы/icon-кнопки на карточках
      (раздел 6.5: "рядом круглые icon-кнопки 44 px из glass/2"). Раньше не
      было отдельного токена под это конкретное значение. */
-  --color-surface-glass-2: rgba(255, 255, 255, 0.28);
-  --color-surface-glass-strong: rgba(255, 255, 255, 0.85);
-  --color-surface-glass-border: rgba(255, 255, 255, 0.7);
+  --color-surface-glass-2: #f1f3ef;
+  --color-surface-glass-strong: #ffffff;
+  --color-surface-glass-border: #e3e6e1;
   --color-surface-glass-highlight: rgba(255, 255, 255, 0.95);
   /* Таб-бар (раздел 7): отдельная альфа от glass/1 — спека даёт мобильному
      таб-бару свои значения (55% светлая / 8% тёмная), не общие 45%/14%. */
-  --color-tab-bar: rgba(255, 255, 255, 0.55);
+  --color-tab-bar: #ffffff;
   /* Раздел 8 "Карточка с пользовательским фото": бейджи/пилюли ПРЯМО НА
      фото — не glass/1 (светлое непредсказуемо на произвольном фото, съедает
      контраст), а тёмный glass/dark + белый текст. Значение из буквального
      примера спеки (#26233B α60%), не из таблицы §2.4 (там α40% — общее
      стекло тёмной темы, другая роль). Не меняется по теме — фото остаётся
      фото независимо от темы приложения. */
-  --color-photo-overlay: rgba(38, 35, 59, 0.6);
+  --color-photo-overlay: rgba(28, 36, 33, 0.6);
   --color-photo-overlay-border: rgba(255, 255, 255, 0.25);
-  --color-text-primary: #26233b;
-  --color-text-secondary: #63617e;
+  --color-text-primary: #1c2421;
+  --color-text-secondary: #3a4440;
   /* Затемнено с #a5a3bc (контраст 2.25:1 на --color-bg-primary — провал WCAG AA)
      до 4.76:1, с запасом над минимумом 4.5:1 для обычного текста. */
-  --color-text-muted: #6b698f;
+  --color-text-muted: #5b6661;
   --color-text-inverse: #ffffff;
-  --color-text-on-glass: #26233b;
-  --color-accent: #7c6ff0;
-  --color-accent-hover: #6a5ce0;
-  --color-accent-glow: rgba(124, 111, 240, 0.15);
-  --color-warn: #e08a2e;
-  --color-warn-soft: rgba(255, 174, 77, 0.14);
-  --color-danger: #e0466a;
-  --color-danger-soft: rgba(242, 96, 124, 0.1);
-  --color-info: #3a86d6;
-  --color-info-soft: rgba(95, 168, 238, 0.1);
-  --color-overlay: rgba(38, 35, 59, 0.35);
+  --color-text-on-glass: #1c2421;
+  --color-accent: #2f6b4f;
+  --color-accent-hover: #234f3b;
+  --color-accent-glow: #e6f2ea;
+  --color-warn: #8a5300;
+  --color-warn-soft: #fff3dc;
+  --color-danger: #b42318;
+  --color-danger-soft: #fdecea;
+  --color-info: #2f5f8f;
+  --color-info-soft: #e8f0f8;
+  --color-overlay: rgba(28, 36, 33, 0.4);
 
-  --color-border-subtle: rgba(38, 35, 59, 0.06);
-  --color-border-medium: rgba(38, 35, 59, 0.1);
+  --color-border-subtle: #eef0ed;
+  --color-border-medium: #e3e6e1;
 
   /* ── Брендовые акценты Aurora Glass (раздел 2.1) — та же роль, что раньше
      у brand-pink/purple/blue/lime/peach, только новая палитра. Lemon — новый,
      аддитивный токен (хайлайты/бейджи, только светлая тема, спека 2.1). ── */
-  --color-brand-pink: #f06fa8;
-  --color-brand-purple: #7c6ff0;
-  --color-brand-blue: #5fa8ee;
-  --color-brand-lime: #35c2a2;
-  --color-brand-peach: #ff9a6e;
-  --color-brand-lemon: #f2ce5c;
+  --color-brand-pink: #2f6b4f;
+  --color-brand-purple: #2f6b4f;
+  --color-brand-blue: #2f5f8f;
+  --color-brand-lime: #25683f;
+  --color-brand-peach: #8a5300;
+  --color-brand-lemon: #8a6d00;
 
   /* ── Цвета blob-фона (раздел 13: max 3 блоба) — Sunset / Twilight / Lagoon ── */
   --color-blob-1-from: #f06fa8;
@@ -84,7 +86,7 @@
      (Button primary, FAB, активные чипы календаря и т.д.), поэтому правим сам
      токен, а не 30+ мест использования. Остальные варианты из спеки — Twilight/
      Aurora/Lagoon/Ink/Bloom — добавлены аддитивно, пока нигде не применяются. ── */
-  --background-image-brand: linear-gradient(25deg, #f06fa8 0%, #ff9a6e 100%);
+  --background-image-brand: linear-gradient(#2f6b4f, #2f6b4f);
   --background-image-twilight: linear-gradient(25deg, #7c6ff0 0%, #f06fa8 100%);
   --background-image-aurora-btn: linear-gradient(25deg, #7c6ff0 0%, #5fa8ee 100%);
   --background-image-lagoon: linear-gradient(25deg, #35c2a2 0%, #5fa8ee 100%);
@@ -92,22 +94,16 @@
   --background-image-blob-1: linear-gradient(135deg, #f06fa8, #ff9a6e);
   --background-image-blob-2: linear-gradient(135deg, #7c6ff0, #f06fa8);
   --background-image-blob-3: linear-gradient(135deg, #35c2a2, #5fa8ee);
-  --background-image-hero: linear-gradient(135deg, rgba(124, 111, 240, 0.08) 0%, rgba(255, 154, 110, 0.1) 100%);
+  --background-image-hero: linear-gradient(#eef1ec, #eef1ec);
   /* Тёмный ink-скрим для белых подписей поверх фото — не белый: подпись всегда
      text-white, светлый градиент делал её нечитаемой на светлой теме (баг). */
-  --background-image-card-overlay: linear-gradient(to top, rgba(38, 35, 59, 0.85) 0%, transparent 55%);
-  --background-image-glow-top: radial-gradient(ellipse at 20% 0%, rgba(124, 111, 240, 0.1) 0%, transparent 50%);
-  --background-image-glow-bottom: radial-gradient(ellipse at 80% 100%, rgba(240, 111, 168, 0.08) 0%, transparent 50%);
+  --background-image-card-overlay: linear-gradient(to top, rgba(28, 36, 33, 0.8) 0%, transparent 55%);
+  --background-image-glow-top: none;
+  --background-image-glow-bottom: none;
   /* Живой фон (раздел 3, bg/aurora) — буквально CSS-реализация из спеки: 6
      радиальных пятен на пастельной подложке, без линейной "диагонали". Пятна
      уезжают за transparent 70% — так нет жёстких границ. */
-  --background-image-page:
-    radial-gradient(42% 55% at 18% 24%, rgba(196, 176, 247, 0.85), transparent 70%),
-    radial-gradient(44% 55% at 78% 16%, rgba(166, 210, 245, 0.8), transparent 70%),
-    radial-gradient(40% 52% at 92% 70%, rgba(255, 184, 148, 0.85), transparent 70%),
-    radial-gradient(46% 58% at 33% 85%, rgba(147, 224, 196, 0.85), transparent 70%),
-    radial-gradient(34% 42% at 53% 46%, rgba(245, 162, 203, 0.75), transparent 70%),
-    radial-gradient(30% 38% at 6% 93%, rgba(242, 222, 150, 0.7), transparent 70%);
+  --background-image-page: none;
   /* bg/bloom (раздел 3) — акцентный градиент промо-экранов, аддитивный токен,
      та же техника спеки. */
   --background-image-bloom:
@@ -143,7 +139,7 @@
      сгенерированных Tailwind-классов text-hero/text-h1/... — без правки компонентов. */
   --font-sans:
     Manrope, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-display: Unbounded, var(--font-sans);
+  --font-display: var(--font-sans);
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Мобильный размер = имя токена; десктопный = имя + "-lg" (используть с variant desktop:) */
@@ -248,25 +244,25 @@
 
   /* ── Тени (раздел 5) — амбиентные, в цвет: iris для карточек/панелей,
      bloom для парящих элементов/тостов/CTA, как в спеке Aurora Glass. ── */
-  --shadow-sm: 0 1px 3px rgba(38, 35, 59, 0.05);
-  --shadow-md: 0 6px 16px rgba(124, 111, 240, 0.15);
+  --shadow-sm: 0 1px 2px rgba(28, 36, 33, 0.05);
+  --shadow-md: 0 2px 8px rgba(28, 36, 33, 0.06);
   /* Раздел 6.2: состояние focus поля ввода — "обводка iris 2px + тень iris
      α20%" буквально: 2px непрозрачный контур (имитирует обводку через
      box-shadow, чтобы не сдвигать layout) + мягкое свечение поверх. */
-  --shadow-focus: 0 0 0 2px var(--color-accent), 0 0 16px rgba(124, 111, 240, 0.2);
+  --shadow-focus: 0 0 0 2px var(--color-accent);
   /* Карточки (раздел 6.5: "Панель glass/1 ... shadow/float") — то же значение,
      что и у shadow-elevated: спека не заводит отдельного, более слабого тона
      специально для карточек, это один и тот же shadow/float. */
-  --shadow-card: 0 12px 28px rgba(124, 111, 240, 0.2);
-  --shadow-elevated: 0 12px 28px rgba(124, 111, 240, 0.2);
-  --shadow-xl: 0 18px 40px rgba(240, 111, 168, 0.18);
+  --shadow-card: 0 1px 2px rgba(28, 36, 33, 0.04);
+  --shadow-elevated: 0 4px 16px rgba(28, 36, 33, 0.08);
+  --shadow-xl: 0 8px 24px rgba(28, 36, 33, 0.12);
   /* Primary-кнопка (раздел 6.1, буквальный CSS из спеки): тень в покое —
      peach (цвет конца Sunset-градиента), при hover уходит глубже и в bloom;
      плюс несъёмный inset-блик сверху ("край стекла"), общий для всех трёх
      состояний. */
-  --shadow-fab: 0 8px 18px rgba(255, 154, 110, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  --shadow-fab-hover: 0 12px 28px rgba(240, 111, 168, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  --shadow-fab-active: 0 4px 10px rgba(255, 154, 110, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  --shadow-fab: none;
+  --shadow-fab-hover: none;
+  --shadow-fab-active: none;
   --shadow-glow-rose: 0 0 20px rgba(240, 111, 168, 0.25);
   --shadow-glow-cyan: 0 0 20px rgba(95, 168, 238, 0.25);
   --shadow-glow-accent: 0 0 20px rgba(53, 194, 162, 0.25);
@@ -380,7 +376,7 @@
 
   /* Зерно (раздел 3): 3% на светлой теме, 4% на тёмной — буквально по спеке
      (opacity: 0.03 / 0.04), см. [data-theme='dark']. */
-  --grain-opacity: 0.03;
+  --grain-opacity: 0;
 
   /* ── Алиасы старых токенов (совместимость с существующими *.css) ──
      Новая система не отличает "primary"/"secondary" акцент и success
@@ -430,60 +426,55 @@
 
 /* ── Тёмная тема "Dusk" — переопределение (раздел 3, bg/dusk + раздел 7) ── */
 [data-theme='dark'] {
-  --color-bg-primary: #26233b;
-  --color-bg-secondary: #2e2a47;
-  --color-bg-tertiary: #34304f;
-  --color-bg-elevated: #2e2a47;
-  --color-surface-glass: rgba(255, 255, 255, 0.14);
-  --color-surface-glass-2: rgba(255, 255, 255, 0.2);
-  --color-surface-glass-strong: rgba(255, 255, 255, 0.2);
-  --color-surface-glass-border: rgba(255, 255, 255, 0.25);
-  --color-surface-glass-highlight: rgba(255, 255, 255, 0.3);
-  --color-tab-bar: rgba(255, 255, 255, 0.08);
-  --color-text-primary: #ffffff;
-  --color-text-secondary: rgba(255, 255, 255, 0.7);
-  --color-text-muted: rgba(255, 255, 255, 0.5);
-  --color-text-inverse: #26233b;
-  --color-text-on-glass: #ffffff;
-  --color-accent: #9b8fff;
-  --color-accent-hover: #b0a6ff;
-  --color-accent-glow: rgba(155, 143, 255, 0.22);
-  --color-warn: #ffae4d;
-  --color-warn-soft: rgba(255, 174, 77, 0.18);
-  --color-danger: #ff8ea6;
-  --color-danger-soft: rgba(255, 142, 166, 0.16);
-  --color-info: #5fa8ee;
-  --color-info-soft: rgba(95, 168, 238, 0.16);
+  --color-bg-primary: #141a17;
+  --color-bg-secondary: #1c2420;
+  --color-bg-tertiary: #232c27;
+  --color-bg-elevated: #1c2420;
+  --color-surface-glass: #1c2420;
+  --color-surface-glass-2: #232c27;
+  --color-surface-glass-strong: #1c2420;
+  --color-surface-glass-border: #2c3631;
+  --color-surface-glass-highlight: rgba(255, 255, 255, 0.08);
+  --color-tab-bar: #1c2420;
+  --color-text-primary: #eef2ef;
+  --color-text-secondary: #c4ccc7;
+  --color-text-muted: #9aa59f;
+  --color-text-inverse: #141a17;
+  --color-text-on-glass: #eef2ef;
+  --color-accent: #7fc29b;
+  --color-accent-hover: #9bd3b2;
+  --color-accent-glow: rgba(127, 194, 155, 0.16);
+  --color-warn: #f0b45a;
+  --color-warn-soft: rgba(240, 180, 90, 0.14);
+  --color-danger: #ff8a7a;
+  --color-danger-soft: rgba(255, 138, 122, 0.14);
+  --color-info: #8bb8e8;
+  --color-info-soft: rgba(139, 184, 232, 0.14);
   --color-overlay: rgba(0, 0, 0, 0.6);
 
-  --color-border-subtle: rgba(255, 255, 255, 0.08);
-  --color-border-medium: rgba(255, 255, 255, 0.14);
+  --color-border-subtle: #232c27;
+  --color-border-medium: #2c3631;
 
-  --background-image-hero: linear-gradient(135deg, rgba(124, 111, 240, 0.2) 0%, rgba(95, 168, 238, 0.14) 100%);
+  --background-image-hero: linear-gradient(#232c27, #232c27);
   --background-image-card-overlay: linear-gradient(to top, rgba(38, 35, 59, 0.9) 0%, transparent 60%);
-  --background-image-glow-top: radial-gradient(ellipse at 20% 0%, rgba(240, 111, 168, 0.14) 0%, transparent 50%);
-  --background-image-glow-bottom: radial-gradient(ellipse at 80% 100%, rgba(63, 158, 222, 0.12) 0%, transparent 50%);
+  --background-image-glow-top: none;
+  --background-image-glow-bottom: none;
   /* bg/dusk (раздел 3) — та же буквальная техника: радиальные пятна на тёмной
      базе, без линейной подложки, зерно 4% (--grain-opacity ниже). */
-  --background-image-page:
-    radial-gradient(60% 60% at 25% 26%, rgba(124, 111, 240, 0.75), transparent 70%),
-    radial-gradient(55% 55% at 78% 23%, rgba(240, 111, 168, 0.6), transparent 70%),
-    radial-gradient(60% 60% at 75% 75%, rgba(255, 142, 94, 0.6), transparent 70%),
-    radial-gradient(55% 55% at 21% 77%, rgba(63, 158, 222, 0.6), transparent 70%),
-    radial-gradient(42% 42% at 52% 50%, rgba(53, 194, 162, 0.35), transparent 70%);
+  --background-image-page: none;
 
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.2);
-  --shadow-md: 0 6px 16px rgba(124, 111, 240, 0.25);
-  --shadow-focus: 0 0 0 2px var(--color-accent), 0 0 16px rgba(155, 143, 255, 0.3);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.3);
+  --shadow-focus: 0 0 0 2px var(--color-accent);
   /* Раздел 1.4: "тень в цвет — амбиентные тени берут оттенок акцента, а не
      нейтральный чёрный" — было чистым чёрным, поправлено на iris, как и в
      светлой теме (см. shadow-card/elevated выше). */
-  --shadow-card: 0 12px 28px rgba(124, 111, 240, 0.35);
-  --shadow-elevated: 0 12px 28px rgba(124, 111, 240, 0.35);
-  --shadow-xl: 0 18px 40px rgba(240, 111, 168, 0.28);
-  --shadow-fab: 0 8px 18px rgba(255, 154, 110, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2);
-  --shadow-fab-hover: 0 12px 28px rgba(240, 111, 168, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.2);
-  --shadow-fab-active: 0 4px 10px rgba(255, 154, 110, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  --shadow-card: none;
+  --shadow-elevated: 0 4px 16px rgba(0, 0, 0, 0.4);
+  --shadow-xl: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-fab: none;
+  --shadow-fab-hover: none;
+  --shadow-fab-active: none;
   --shadow-glow-rose: 0 0 20px rgba(240, 111, 168, 0.35);
   --shadow-glow-cyan: 0 0 20px rgba(95, 168, 238, 0.35);
   --shadow-glow-accent: 0 0 20px rgba(53, 194, 162, 0.35);
@@ -496,7 +487,7 @@
   --color-scrollbar-thumb: rgba(255, 255, 255, 0.16);
   --color-scrollbar-thumb-hover: rgba(255, 255, 255, 0.3);
 
-  --grain-opacity: 0.04;
+  --grain-opacity: 0;
 }
 
 /*

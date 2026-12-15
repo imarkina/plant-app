@@ -1,140 +1,84 @@
-import { type ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Camera, Stethoscope } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { AlertTriangle, Camera, ChevronRight, Leaf } from 'lucide-react';
 import { useAuthContext } from '../../features/auth';
-import { usePlantsContext } from '../../features/plants/hooks/usePlantsContext';
-import { usePlantReport } from '../../features/plants/hooks/usePlantReport';
 import {
-  healthBucketToDotClassName,
-  healthBucketToLabel,
-  healthStatusToBucket,
-} from '../../features/plants/models/report-status.mappers';
-import type { Plant, PhotoEntry } from '../../features/plants/models/plant.types';
-import type { PlantReport } from '../../features/plants/models/plant-report.types';
+  PhotoActionSheet,
+  plantDisplayName,
+  plantHealthBucket,
+  usePlantsContext,
+  type Plant,
+} from '../../features/plants';
 import {
-  formatDue,
-  getCareStatus,
-  getNextDue,
+  buildTodayPlan,
   useCareTasksForPlants,
   type CareTask,
   type CareTaskType,
 } from '../../features/care-tasks';
-import { useAddPlant } from '../../features/plants/hooks/useAddPlant';
-import { resizeImage } from '../../shared/image/resize';
-import { deriveDisplayName, pluralizeRu } from '../../shared/helpers';
+import { deriveDisplayName, pluralDays, pluralizeRu } from '../../shared/helpers';
 import { Header } from '../../shared/ui/components/Header/Header';
-import { AddPlantButton } from '../../shared/ui/components/AddPlantButton/AddPlantButton';
-import { Confetti } from '../../shared/ui/components/Confetti/Confetti';
 import { Toast } from '../../shared/ui/components/Toast/Toast';
 import { useToast } from '../../shared/ui/hooks/useToast';
 import { Skeleton } from '../../shared/ui/components/Skeleton/Skeleton';
 
-function getGreeting(): { text: string; emoji: string } {
-  const hour = new Date().getHours();
-
-  if (hour < 6) {
-    return { text: 'Доброй ночи', emoji: '🌙' };
-  }
-  if (hour < 12) {
-    return { text: 'Доброе утро', emoji: '🌅' };
-  }
-  if (hour < 18) {
-    return { text: 'Добрый день', emoji: '☀️' };
-  }
-  return { text: 'Добрый вечер', emoji: '🌆' };
-}
-
-function formatTodayDate(): string {
-  const raw = new Date().toLocaleDateString('ru-RU', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  });
-  return raw.charAt(0).toUpperCase() + raw.slice(1);
-}
-
-/** «Растение дня» — та, кому сейчас нужнее всего внимание: болеет/увядает важнее, чем разница в пару дней полива. */
-function pickFeaturedPlant(plants: Plant[], tasksByPlantId: Map<string, CareTask[]>): Plant | null {
-  if (plants.length === 0) {
-    return null;
-  }
-
-  const scored = plants.map((plant) => {
-    const status = plant.photos[0]?.analysis?.health.status;
-    const bucket = status ? healthStatusToBucket(status) : 'healthy';
-    const bucketScore = bucket === 'sick' ? 100 : bucket === 'warning' ? 50 : 0;
-
-    const wateringTask = tasksByPlantId.get(plant.id)?.find((task) => task.type === 'watering');
-    const overdueDays = wateringTask
-      ? Math.max(0, Math.floor((Date.now() - getNextDue(wateringTask)) / (24 * 60 * 60 * 1000)))
-      : 0;
-
-    return { plant, score: bucketScore + overdueDays };
-  });
-
-  scored.sort((a, b) => b.score - a.score);
-  return scored[0].plant;
-}
-
-const TASK_ICON: Record<CareTaskType, string> = {
-  watering: '💧',
-  misting: '💦',
-  feeding: '🌱',
-  photo: '📸',
-};
-
 const TASK_VERB: Record<CareTaskType, string> = {
   watering: 'Полить',
-  misting: 'Опрыскать',
+  misting: 'Опрыснуть',
   feeding: 'Подкормить',
   photo: 'Сфотографировать',
 };
 
-type TodayItem =
-  | { kind: 'task'; key: string; plant: Plant; task: CareTask }
-  | { kind: 'alert'; key: string; plant: Plant };
+const TASK_NOUN: Record<CareTaskType, string> = {
+  watering: 'полив',
+  misting: 'опрыскивание',
+  feeding: 'подкормку',
+  photo: 'фото',
+};
 
-function buildTodayItems(plants: Plant[], tasksByPlantId: Map<string, CareTask[]>): TodayItem[] {
-  const items: TodayItem[] = [];
+/** Когда «давних» задач больше этого, показываем одну сводную карточку вместо стены вопросов. */
+const STALE_SUMMARY_FROM = 3;
 
-  for (const plant of plants) {
-    for (const task of tasksByPlantId.get(plant.id) ?? []) {
-      if (getCareStatus(task) !== 'ok') {
-        items.push({ kind: 'task', key: task.id, plant, task });
-      }
-    }
-
-    const status = plant.photos[0]?.analysis?.health.status;
-    if (status && healthStatusToBucket(status) !== 'healthy') {
-      items.push({ kind: 'alert', key: `alert-${plant.id}`, plant });
-    }
-  }
-
-  return items;
+function formatTodayDate(now: number): string {
+  const raw = new Date(now).toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
+  return raw.charAt(0).toUpperCase() + raw.slice(1);
 }
 
-function createPhotoEntry(image: Blob, analysis: PlantReport | undefined): PhotoEntry {
-  return { id: crypto.randomUUID(), createdAt: Date.now(), image, analysis, type: 'growth' };
+function initials(name: string): string {
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join('');
+}
+
+const PlantThumb = ({ plant }: { plant: Plant }) => {
+  const url = plant.photos.find((photo) => photo.imageUrl)?.imageUrl;
+  return (
+    <span className="flex size-13 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-accent-glow text-accent">
+      {url ? <img src={url} alt="" className="size-full object-cover" /> : <Leaf size={22} />}
+    </span>
+  );
+};
+
+/** Обёртка над Date.now() вне тела компонента — правило react-hooks/purity. */
+function getNow(): number {
+  return Date.now();
 }
 
 export const HomePage = () => {
   const { user } = useAuthContext();
-  const { plants, loading, addPhoto } = usePlantsContext();
-  const { fetchAnalysis } = usePlantReport();
-  const { addPlantFromFile, loading: addingPlant } = useAddPlant();
-  const navigate = useNavigate();
-
+  const { plants, loading } = usePlantsContext();
   const plantIds = useMemo(() => plants.map((plant) => plant.id), [plants]);
-  const {
-    tasksByPlantId,
-    loading: tasksLoading,
-    markDone,
-    applyPhotoBackoff,
-  } = useCareTasksForPlants(plantIds);
+  const { tasksByPlantId, loading: tasksLoading, markDone, postpone, applyPhotoBackoff } =
+    useCareTasksForPlants(plantIds);
   const { message: toast, type: toastType, showToast } = useToast();
-  const [celebrate, setCelebrate] = useState(false);
-  const [todayExpanded, setTodayExpanded] = useState(false);
+  const [photoFor, setPhotoFor] = useState<string | null>(null);
+  const [photoOpen, setPhotoOpen] = useState(false);
+  const [showAllStale, setShowAllStale] = useState(false);
   const backoffChecked = useRef(false);
+  // Время фиксируем при монтировании: иначе useMemo плана пересчитывался бы на каждый рендер.
+  const [now] = useState(getNow);
 
   useEffect(() => {
     if (backoffChecked.current || tasksLoading || tasksByPlantId.size === 0) {
@@ -145,356 +89,269 @@ export const HomePage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tasksLoading, tasksByPlantId]);
 
-  const greeting = getGreeting();
-  const featuredPlant = pickFeaturedPlant(plants, tasksByPlantId);
-  const todayItems = buildTodayItems(plants, tasksByPlantId);
+  const plan = useMemo(() => buildTodayPlan(plantIds, tasksByPlantId, now), [plantIds, tasksByPlantId, now]);
+  const plantById = useMemo(() => new Map(plants.map((plant) => [plant.id, plant])), [plants]);
+  const sickPlants = plants.filter((plant) => plantHealthBucket(plant) === 'sick');
 
-  const addPhotoToPlant = async (plantId: string, file: File) => {
-    const resized = await resizeImage(file);
-    const analysis = await fetchAnalysis(resized);
-    await addPhoto(plantId, createPhotoEntry(resized, analysis));
+  const displayName = deriveDisplayName(user?.email ?? null);
+  const avatar = (
+    <Link
+      to="/profile"
+      aria-label="Профиль"
+      className="flex size-11 items-center justify-center rounded-full bg-accent-glow text-body font-bold text-accent desktop:hidden"
+    >
+      {initials(displayName)}
+    </Link>
+  );
+
+  const openPhoto = (plantId: string | null) => {
+    setPhotoFor(plantId);
+    setPhotoOpen(true);
   };
 
-  const handleFeaturedWater = () => {
-    if (!featuredPlant) {
-      return;
-    }
-    const task = tasksByPlantId.get(featuredPlant.id)?.find((t) => t.type === 'watering');
-    if (task) {
-      void markDone(task.id);
-    }
-  };
+  const photoSheet = (
+    <PhotoActionSheet open={photoOpen} plantId={photoFor ?? undefined} onClose={() => setPhotoOpen(false)} />
+  );
 
-  const handleFeaturedPhoto = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file && featuredPlant) {
-      await addPhotoToPlant(featuredPlant.id, file);
-    }
-    event.target.value = '';
-  };
-
-  const handleTaskPhoto = async (
-    event: ChangeEvent<HTMLInputElement>,
-    plantId: string,
-    taskId: string,
-  ) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      await addPhotoToPlant(plantId, file);
-      await markDone(taskId);
-      setCelebrate(true);
-      showToast('Отлично! Таймлайн обновлён 🌿');
-    }
-    event.target.value = '';
-  };
-
-  const handleAddPlant = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) {
-      return;
-    }
-    const plantId = await addPlantFromFile(file);
-    if (plantId) {
-      void navigate(`/plant/${plantId}`);
-    }
-  };
-
-  if (loading) {
+  if (loading || tasksLoading) {
     return (
       <>
-        <Header
-          title={`${greeting.text}, ${deriveDisplayName(user?.email ?? null)} ${greeting.emoji}`}
-        />
-        <Skeleton className="mt-5 h-[220px] w-full rounded-3xl tablet:h-[260px]" />
-        <div className="mt-3 grid grid-cols-3 gap-2">
-          <Skeleton className="h-12" />
-          <Skeleton className="h-12" />
-          <Skeleton className="h-12" />
-        </div>
-        <Skeleton className="mt-7 h-6 w-28" />
-        <div className="mt-3 flex flex-col gap-2.5">
-          <Skeleton className="h-16 w-full" />
-          <Skeleton className="h-16 w-full" />
+        <Header title="Сегодня" subtitle={formatTodayDate(now)} action={avatar} />
+        <div className="flex flex-col gap-2.5">
+          <Skeleton className="h-5 w-48" />
+          <Skeleton className="h-20 w-full" />
+          <Skeleton className="h-20 w-full" />
         </div>
       </>
     );
   }
 
-  if (!featuredPlant) {
+  if (plants.length === 0) {
     return (
       <>
-        <Header
-          title={`${greeting.text}, ${deriveDisplayName(user?.email ?? null)} ${greeting.emoji}`}
-        />
-        <div className="flex min-h-[50vh] flex-col items-center justify-center px-6 text-center">
-          <div className="flex size-16 items-center justify-center rounded-3xl border border-surface-glass-border bg-surface-glass text-3xl shadow-card backdrop-blur-xl backdrop-saturate-150">
-            🌱
-          </div>
-          <h2 className="mt-4 text-h2 text-text-primary">Пока пусто</h2>
-          <p className="mt-2 max-w-xs text-body-sm text-text-muted">
-            Добавь первое растение — здесь появится дашборд с задачами на сегодня и растением дня.
+        <Header title="Сегодня" subtitle={formatTodayDate(now)} action={avatar} />
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-surface-glass-border bg-bg-secondary px-6 py-10 text-center">
+          <span className="flex size-14 items-center justify-center rounded-2xl bg-accent-glow text-accent">
+            <Leaf size={26} />
+          </span>
+          <h2 className="text-h3 text-text-primary">Добавьте первое растение</h2>
+          <p className="max-w-xs text-body-sm text-text-muted">
+            Сфотографируйте его — определим вид, проверим здоровье и составим график полива.
           </p>
-          <AddPlantButton
-            onFileSelect={(event) => void handleAddPlant(event)}
-            loading={addingPlant}
-            className="mt-5"
-          />
+          <button
+            type="button"
+            onClick={() => openPhoto(null)}
+            className="mt-2 flex cursor-pointer items-center gap-2 rounded-xl bg-accent px-5 py-3 text-body font-semibold text-text-inverse"
+          >
+            <Camera size={18} /> Сфотографировать
+          </button>
         </div>
+        {photoSheet}
       </>
     );
   }
 
-  const featuredPhoto = featuredPlant.photos[0];
-  const featuredAnalysis = featuredPhoto?.analysis;
-  const featuredName = featuredAnalysis?.identification.commonName ?? featuredPlant.name;
-  const featuredBucket = featuredAnalysis?.health.status
-    ? healthStatusToBucket(featuredAnalysis.health.status)
-    : null;
-  const featuredWateringTask = tasksByPlantId
-    .get(featuredPlant.id)
-    ?.find((t) => t.type === 'watering');
+  const dueCount = plan.dueByPlant.reduce((sum, group) => sum + group.tasks.length, 0) + plan.stale.length;
+  const statusParts = [
+    dueCount > 0 ? `Сегодня ${dueCount} ${pluralizeRu(dueCount, 'дело', 'дела', 'дел')}` : 'На сегодня всё сделано',
+  ];
+  if (sickPlants.length === 1) {
+    statusParts.push(`помощь нужна: ${plantDisplayName(sickPlants[0])}`);
+  } else if (sickPlants.length > 1) {
+    statusParts.push(`${sickPlants.length} ${pluralizeRu(sickPlants.length, 'растению', 'растениям', 'растениям')} нужна помощь`);
+  }
 
-  const attentionCount = plants.filter((plant) => {
-    const status = plant.photos[0]?.analysis?.health.status;
-    return status ? healthStatusToBucket(status) !== 'healthy' : false;
-  }).length;
+  const staleSummary = plan.stale.length >= STALE_SUMMARY_FROM && !showAllStale;
+  const visibleStale = staleSummary ? [] : plan.stale;
+
+  const restartStale = async () => {
+    for (const { task } of plan.stale) {
+      await markDone(task.id);
+    }
+    showToast('График начат заново с сегодняшнего дня');
+  };
+  const nextDay = plan.week.find((day) => day.count > 0);
+
+  const markGroupDone = async (plant: Plant, tasks: CareTask[]) => {
+    for (const task of tasks) {
+      await markDone(task.id);
+    }
+    showToast(`${plantDisplayName(plant)}: отмечено`);
+  };
 
   return (
     <>
-      <div className="pt-2">
-        <p className="text-label text-text-muted uppercase">
-          {greeting.text}, {deriveDisplayName(user?.email ?? null)} {greeting.emoji}
-        </p>
-        <h1 className="mt-2 text-h1 desktop:text-h1-lg text-text-primary">
-          Твои <span className="bg-brand bg-clip-text text-transparent">джунгли</span> в порядке?
-        </h1>
-        <p className="mt-2 text-body-sm text-text-muted">
-          {formatTodayDate()} ·{' '}
-          {attentionCount > 0
-            ? `${attentionCount} ${pluralizeRu(attentionCount, 'растение требует', 'растения требуют', 'растений требуют')} внимания`
-            : 'Все растения в порядке ✓'}
-        </p>
-      </div>
+      <Header title="Сегодня" subtitle={formatTodayDate(now)} action={avatar} />
+      <p className="-mt-2 mb-4 text-body text-text-secondary">{statusParts.join(' · ')}</p>
 
-      <Link
-        to={`/plant/${featuredPlant.id}`}
-        className="mt-5 block overflow-hidden rounded-3xl bg-bg-tertiary shadow-card"
-      >
-        <div className="relative h-[220px] tablet:h-[260px]">
-          {featuredPhoto?.imageUrl && (
-            <img
-              src={featuredPhoto.imageUrl}
-              alt={featuredName}
-              className="absolute inset-0 size-full object-cover"
-            />
-          )}
-          <div className="absolute inset-0 bg-card-overlay" />
-
-          <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full border border-[var(--color-photo-overlay-border)] bg-[var(--color-photo-overlay)] px-2.5 py-1 text-caption font-semibold text-white backdrop-blur-xl backdrop-saturate-150">
-            ⭐ Растение дня
-          </span>
-
-          <div className="absolute inset-x-0 bottom-0 p-4">
-            <p className="text-h2 text-white">{featuredName}</p>
-            <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-caption text-white/80">
-              {featuredWateringTask && (
-                <span>Последний полив: {formatDue(getNextDue(featuredWateringTask))}</span>
-              )}
-              {featuredBucket && (
-                <span className="inline-flex items-center gap-1">
-                  <span
-                    className={`size-2 rounded-full ${healthBucketToDotClassName(featuredBucket)}`}
-                  />
-                  {healthBucketToLabel(featuredBucket)}
+      <div className="flex flex-col gap-3 desktop:grid desktop:grid-cols-2 desktop:items-start desktop:gap-6">
+        <div className="flex flex-col gap-3">
+          {sickPlants.map((plant) => {
+            const diagnosis = plant.photos.find((photo) => photo.analysis)?.analysis?.health.diagnosis;
+            return (
+              <Link
+                key={plant.id}
+                to={`/plant/${plant.id}`}
+                className="flex items-center gap-3 rounded-2xl border border-danger/25 bg-danger-soft p-4"
+              >
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-danger/10 text-danger">
+                  <AlertTriangle size={20} />
                 </span>
-              )}
-            </p>
-          </div>
-        </div>
-      </Link>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-body font-semibold text-text-primary">
+                    {plantDisplayName(plant)}: нужна помощь
+                  </span>
+                  {diagnosis && <span className="line-clamp-2 block text-body-sm text-text-secondary">{diagnosis}</span>}
+                </span>
+                <ChevronRight size={18} className="shrink-0 text-text-muted" />
+              </Link>
+            );
+          })}
 
-      <div className="mt-3 grid grid-cols-3 gap-2">
-        <button
-          type="button"
-          onClick={handleFeaturedWater}
-          disabled={!featuredWateringTask}
-          className="cursor-pointer rounded-2xl bg-brand px-3 py-3 text-body font-semibold text-white shadow-fab active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40"
-        >
-          💧 Полить
-        </button>
-        <label className="cursor-pointer rounded-2xl border border-surface-glass-border bg-bg-elevated px-3 py-3 text-center text-body font-semibold text-text-primary shadow-card active:scale-[0.97]">
-          <input
-            type="file"
-            accept="image/*"
-            onChange={(event) => void handleFeaturedPhoto(event)}
-            className="hidden"
-          />
-          <span className="inline-flex items-center gap-1.5">
-            <Camera size={16} className="text-brand-purple" /> Фото
-          </span>
-        </label>
-        <Link
-          to={`/plant/${featuredPlant.id}`}
-          className="flex items-center justify-center gap-1.5 rounded-2xl border border-surface-glass-border bg-bg-elevated px-3 py-3 text-body font-semibold text-text-primary shadow-card active:scale-[0.97]"
-        >
-          <Stethoscope size={16} className="text-danger" /> Диагноз
-        </Link>
-      </div>
-
-      <div className="desktop:grid desktop:grid-cols-2 desktop:gap-x-8">
-        <div>
-          <div className="mt-7 flex items-center justify-between">
-            <p className="text-h3 text-text-primary">🔔 Сегодня</p>
-            <Link to="/calendar" className="text-body-sm font-semibold text-info">
-              Календарь →
-            </Link>
-          </div>
-
-          {todayItems.length === 0 ? (
-            <p className="mt-3 text-body-sm text-text-muted">
-              Дел на сегодня нет — можно выдохнуть 🌿
-            </p>
-          ) : (
-            <div className="mt-3 flex flex-col gap-2.5">
-              {(todayExpanded ? todayItems : todayItems.slice(0, 3)).map((item) => {
-                const name =
-                  item.plant.photos[0]?.analysis?.identification.commonName ?? item.plant.name;
-
-                if (item.kind === 'alert') {
-                  const diagnosis = item.plant.photos[0]?.analysis?.health.diagnosis;
-
-                  return (
-                    <Link
-                      key={item.key}
-                      to={`/plant/${item.plant.id}`}
-                      className="flex items-center gap-3 rounded-2xl border-l-4 border-danger bg-surface-glass p-3 shadow-card backdrop-blur-xl backdrop-saturate-150"
-                    >
-                      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-danger-soft text-lg">
-                        🚨
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-body-sm font-semibold text-text-primary">
-                          {name} нуждается в осмотре
-                        </p>
-                        <p className="truncate text-caption text-text-muted">
-                          {diagnosis ?? 'Нужен диагноз'}
-                        </p>
-                      </div>
-                      <span className="shrink-0 rounded-full bg-danger px-3 py-1.5 text-caption font-semibold text-white">
-                        Смотреть
-                      </span>
-                    </Link>
-                  );
-                }
-
-                const isOverdue = getCareStatus(item.task) === 'overdue';
-                const isPhotoTask = item.task.type === 'photo';
-
-                return (
-                  <div
-                    key={item.key}
-                    className={`flex items-center gap-3 rounded-2xl border-l-4 bg-surface-glass p-3 shadow-card backdrop-blur-xl backdrop-saturate-150 ${
-                      isOverdue ? 'border-danger' : 'border-info'
-                    }`}
+          {visibleStale.map(({ task, overdueDays }) => {
+            const plant = plantById.get(task.plantId);
+            if (!plant) {
+              return null;
+            }
+            return (
+              <div key={task.id} className="flex flex-col gap-2.5 rounded-2xl border border-surface-glass-border bg-bg-secondary p-4">
+                <p className="text-body-sm font-semibold text-warn">Давно не отмечали</p>
+                <p className="text-body text-text-primary">
+                  {TASK_NOUN[task.type][0].toUpperCase() + TASK_NOUN[task.type].slice(1)} «{plantDisplayName(plant)}» не
+                  отмечали {overdueDays} {pluralDays(overdueDays)}. Уже сделали?
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void markDone(task.id).then(() => showToast('Отмечено'))}
+                    className="h-11 cursor-pointer rounded-xl bg-accent px-4 text-button text-text-inverse"
                   >
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-bg-tertiary text-lg">
-                      {TASK_ICON[item.task.type]}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-body-sm font-semibold text-text-primary">
-                        {TASK_VERB[item.task.type]} {name}
-                      </p>
-                      <p className="truncate text-caption text-text-muted">
-                        {formatDue(getNextDue(item.task))}
-                      </p>
-                    </div>
-                    {isPhotoTask ? (
-                      <label className="shrink-0 cursor-pointer rounded-full bg-brand px-3 py-1.5 text-caption font-semibold text-white">
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={(event) =>
-                            void handleTaskPhoto(event, item.plant.id, item.task.id)
-                          }
-                        />
-                        Снять
-                      </label>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          void markDone(item.task.id);
-                          showToast('Отмечено ✓');
-                        }}
-                        className="shrink-0 cursor-pointer rounded-full bg-brand px-3 py-1.5 text-caption font-semibold text-white"
-                      >
-                        Готово
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
-              {!todayExpanded && todayItems.length > 3 && (
+                    Да, сделано
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void postpone([task.id]).then(() => showToast('Напомним завтра'))}
+                    className="h-11 cursor-pointer rounded-xl border border-surface-glass-border bg-bg-secondary px-4 text-button text-text-primary"
+                  >
+                    Напомнить завтра
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+          {staleSummary && (
+            <div className="flex flex-col gap-2.5 rounded-2xl border border-surface-glass-border bg-bg-secondary p-4">
+              <p className="text-body-sm font-semibold text-warn">Давно не отмечали</p>
+              <p className="text-body text-text-primary">
+                {plan.stale.length} {pluralizeRu(plan.stale.length, 'дело', 'дела', 'дел')} не отмечали больше двух
+                циклов подряд. Похоже, график разошёлся с тем, как вы ухаживаете на самом деле.
+              </p>
+              <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
-                  onClick={() => setTodayExpanded(true)}
-                  className="cursor-pointer rounded-2xl border border-dashed border-surface-glass-border py-2.5 text-body-sm font-semibold text-text-secondary"
+                  onClick={() => void restartStale()}
+                  className="h-11 cursor-pointer rounded-xl bg-accent px-4 text-button text-text-inverse"
                 >
-                  Показать ещё {todayItems.length - 3}
+                  Начать отсчёт с сегодня
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setShowAllStale(true)}
+                  className="h-11 cursor-pointer rounded-xl border border-surface-glass-border bg-bg-secondary px-4 text-button text-text-primary"
+                >
+                  Разобрать по одному
+                </button>
+              </div>
+            </div>
+          )}
+
+          {plan.dueByPlant.map(({ plantId, tasks }) => {
+            const plant = plantById.get(plantId);
+            if (!plant) {
+              return null;
+            }
+            const careTasks = tasks.filter((task) => task.type !== 'photo');
+            const photoTask = tasks.find((task) => task.type === 'photo');
+            return (
+              <div key={plantId} className="flex items-center gap-3 rounded-2xl border border-surface-glass-border bg-bg-secondary p-3">
+                <Link to={`/plant/${plantId}`} aria-label={`Открыть «${plantDisplayName(plant)}»`}>
+                  <PlantThumb plant={plant} />
+                </Link>
+                <div className="min-w-0 flex-1">
+                  <p className="text-body font-semibold text-text-primary">{plantDisplayName(plant)}</p>
+                  <p className="text-body-sm text-text-muted">{tasks.map((task) => TASK_VERB[task.type]).join(' · ')}</p>
+                  <button
+                    type="button"
+                    onClick={() => void postpone(tasks.map((task) => task.id)).then(() => showToast('Перенесли на завтра'))}
+                    className="cursor-pointer pt-1 text-body-sm font-semibold text-accent"
+                  >
+                    Отложить на завтра
+                  </button>
+                </div>
+                <div className="flex shrink-0 flex-col gap-1.5">
+                  {careTasks.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => void markGroupDone(plant, careTasks)}
+                      className="h-11 cursor-pointer rounded-xl bg-accent px-4 text-button text-text-inverse"
+                    >
+                      Сделано
+                    </button>
+                  )}
+                  {photoTask && (
+                    <button
+                      type="button"
+                      onClick={() => openPhoto(plantId)}
+                      className="h-11 cursor-pointer rounded-xl border border-surface-glass-border bg-bg-secondary px-4 text-button text-text-primary"
+                    >
+                      Снять фото
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+
+          {dueCount === 0 && (
+            <div className="rounded-2xl bg-accent-glow p-5 text-center">
+              <p className="text-h4 text-accent">На сегодня всё</p>
+              {nextDay && (
+                <p className="mt-1 text-body-sm text-text-secondary">
+                  Следующие дела —{' '}
+                  {new Date(nextDay.date).toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' })}.
+                </p>
               )}
             </div>
           )}
         </div>
 
-        <div>
-          <div className="mt-7 flex items-center justify-between">
-            <p className="text-h3 text-text-primary">🌿 Коллекция</p>
-            <Link to="/collection" className="text-body-sm font-semibold text-info">
-              Все {plants.length} →
-            </Link>
-          </div>
-
-          <div className="mt-3 flex gap-3 overflow-x-auto pb-1 desktop:flex-wrap">
-            {plants.map((plant) => {
-              const photo = plant.photos[0];
-              const analysis = photo?.analysis;
-              const name = analysis?.identification.commonName ?? plant.name;
-              const dotClassName = analysis?.health.status
-                ? healthBucketToDotClassName(healthStatusToBucket(analysis.health.status))
-                : null;
-
+        <section aria-labelledby="week-title">
+          <h2 id="week-title" className="mb-2 text-h4 text-text-primary">
+            Неделя вперёд
+          </h2>
+          <div className="grid grid-cols-7 gap-1.5">
+            {plan.week.map((day) => {
+              const date = new Date(day.date);
               return (
-                <Link
-                  key={plant.id}
-                  to={`/plant/${plant.id}`}
-                  className="relative size-24 shrink-0 overflow-hidden rounded-2xl bg-bg-tertiary shadow-card"
-                >
-                  {photo?.imageUrl && (
-                    <img
-                      src={photo.imageUrl}
-                      alt={name}
-                      className="absolute inset-0 size-full object-cover"
-                    />
-                  )}
-                  <div className="absolute inset-0 bg-card-overlay" />
-                  {dotClassName && (
-                    <span
-                      className={`absolute top-1.5 right-1.5 size-2.5 rounded-full border-2 border-white ${dotClassName}`}
-                    />
-                  )}
-                  <p className="absolute inset-x-0 bottom-1.5 truncate px-2 text-caption font-semibold text-white">
-                    {name}
+                <div key={day.date} className="rounded-xl border border-surface-glass-border bg-bg-secondary py-2 text-center">
+                  <p className="text-caption text-text-muted">
+                    {date.toLocaleDateString('ru-RU', { weekday: 'short' })}
                   </p>
-                </Link>
+                  <p className="text-body font-semibold text-text-primary">{date.getDate()}</p>
+                  <p className={`text-caption ${day.count > 0 ? 'text-accent' : 'text-text-muted'}`}>
+                    {day.count > 0 ? day.count : '—'}
+                  </p>
+                </div>
               );
             })}
           </div>
-        </div>
+          <Link to="/calendar" className="mt-2 inline-block py-1 text-body-sm font-semibold text-accent">
+            Календарь на месяц
+          </Link>
+        </section>
       </div>
 
-      <Confetti active={celebrate} onDone={() => setCelebrate(false)} />
+      {photoSheet}
       <Toast message={toast} type={toastType} />
     </>
   );

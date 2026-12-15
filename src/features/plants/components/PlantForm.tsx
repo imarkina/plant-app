@@ -1,26 +1,14 @@
-import { useState } from 'react';
-
 import { CollectionTab } from './CollectionTab';
 import { usePlantsContext } from '../hooks/usePlantsContext';
-import { Tabs } from '../../../shared/ui/components/Tabs/Tabs';
-import { PlantSearch } from '../../search';
 
-const HOME_TABS = [
-  { id: 'active', label: 'Активные' },
-  { id: 'search', label: 'По симптомам' },
-];
-
+/**
+ * Вкладка «По симптомам» убрана: семантический поиск по описаниям диагнозов
+ * возвращал нерелевантные растения с именами файлов вместо названий. Вопросы
+ * про симптомы теперь идут в «Помощник», который видит те же данные.
+ */
 function PlantForm() {
   const { plants } = usePlantsContext();
-  const [activeTab, setActiveTab] = useState('active');
-
-  return (
-    <div>
-      <Tabs tabs={HOME_TABS} active={activeTab} onChange={setActiveTab} />
-      {activeTab === 'active' && <CollectionTab plants={plants} />}
-      {activeTab === 'search' && <PlantSearch plants={plants} />}
-    </div>
-  );
+  return <CollectionTab plants={plants} />;
 }
 
 export default PlantForm;
