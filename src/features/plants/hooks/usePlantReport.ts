@@ -1,3 +1,4 @@
+import { authHeaders } from '../../../shared/supabase/auth-headers';
 import { useState } from 'react';
 import type { PlantReport } from '../models/plant-report.types';
 import { blobToBase64 } from '../../../shared/image/blob';
@@ -22,7 +23,7 @@ export const usePlantReport = () => {
 
       const response = await fetch(ANALYZE_ENDPOINT, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
         body: JSON.stringify({ image: base64Image, mimeType: image.type }),
       });
 
