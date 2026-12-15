@@ -1,15 +1,19 @@
 import { comparePlants } from '../src/server/compare-plants';
+import { authorizeRequest, isValidImagePayload } from '../src/server/authorize-request';
 
 export const config = { runtime: 'edge' };
 
 export default async function handler(req: Request): Promise<Response> {
-  try {
-    const body = await req.json();
-    console.log('keys:', Object.keys(body));
-    const { base64First, base64Last, analysisFirst, analysisLast, mimeType } = body;
+  const denied = await authorizeRequest(req);
+  if (denied) {
+    return denied;
+  }
 
-    if (!base64First || !base64Last) {
-      return Response.json({ error: 'no image' }, { status: 400 });
+  try {
+    const { base64First, base64Last, analysisFirst, analysisLast, mimeType } = await req.json();
+
+    if (!isValidImagePayload(base64First, mimeType) || !isValidImagePayload(base64Last, mimeType)) {
+      return Response.json({ error: 'invalid image' }, { status: 400 });
     }
 
     const result = await comparePlants({

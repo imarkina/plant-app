@@ -1,3 +1,4 @@
+import { authHeaders } from '../../../shared/supabase/auth-headers';
 import { useEffect, useState } from 'react';
 
 import { imageUrlToBase64 } from '../../../shared/image/blob';
@@ -70,7 +71,7 @@ export const usePlantComparison = (plantId: string) => {
       ]);
       const response = await fetch(COMPARE_ENDPOINT, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
         body: JSON.stringify({
           base64First: firstImageBase64,
           base64Last: lastImageBase64,

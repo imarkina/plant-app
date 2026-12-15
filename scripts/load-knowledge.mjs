@@ -46,8 +46,10 @@ const SUPABASE_URL = process.env.SUPABASE_URL ?? process.env.VITE_SUPABASE_URL;
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const APP_URL = process.env.APP_URL;
 
-if (!SUPABASE_URL || !SERVICE_ROLE_KEY || !APP_URL) {
-  console.error('Нужны SUPABASE_URL (или VITE_SUPABASE_URL), SUPABASE_SERVICE_ROLE_KEY и APP_URL в env.');
+if (!SUPABASE_URL || !SERVICE_ROLE_KEY || !APP_URL || !process.env.GEMINI_PROXY_SECRET) {
+  console.error(
+    'Нужны SUPABASE_URL (или VITE_SUPABASE_URL), SUPABASE_SERVICE_ROLE_KEY, APP_URL и GEMINI_PROXY_SECRET в env.',
+  );
   process.exit(1);
 }
 
@@ -139,7 +141,8 @@ function parseKnowledgeFile(fileName, raw) {
 async function embed(text) {
   const response = await fetch(EMBED_ENDPOINT, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    // /api/embed пускает только вошедших пользователей и свои серверы по секрету прокси.
+    headers: { 'Content-Type': 'application/json', 'X-Proxy-Secret': process.env.GEMINI_PROXY_SECRET },
     body: JSON.stringify({ text }),
   });
 

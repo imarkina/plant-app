@@ -1,3 +1,4 @@
+import { authHeaders } from '../../../shared/supabase/auth-headers';
 const EMBED_ENDPOINT = '/api/embed';
 const EMBED_FAILED_MESSAGE = 'Не удалось получить embedding';
 
@@ -9,7 +10,7 @@ interface EmbedResponseBody {
 export async function getEmbedding(text: string): Promise<number[]> {
   const response = await fetch(EMBED_ENDPOINT, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify({ text }),
   });
 
