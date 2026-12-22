@@ -39,8 +39,9 @@ class SupabasePlantsRepository implements PlantsRepository {
       const { data, error } = await supabase.storage
         .from(PLANT_PHOTOS_BUCKET)
         .createSignedUrls(missing, SIGNED_URL_TTL_SECONDS);
+      // Без ссылок пропадут только картинки; список растений и задачи важнее.
       if (error) {
-        throw error;
+        console.error('Failed to sign plant photo URLs:', error);
       }
       for (const item of data ?? []) {
         if (item.path && item.signedUrl) {

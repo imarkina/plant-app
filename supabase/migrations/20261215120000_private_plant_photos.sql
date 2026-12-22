@@ -12,11 +12,35 @@
 -- (PR security/private-photos): старый фронт показывает фото по публичным
 -- ссылкам, и после этой миграции они перестанут открываться.
 
--- 1) Убираем все прежние политики бакета (имена — как в панели Storage).
-drop policy if exists "Give anon users access to JPG images in folder 15w5wyr_0" on storage.objects;
-drop policy if exists "Give anon users access to JPG images in folder 15w5wyr_1" on storage.objects;
-drop policy if exists "Users can read photos" on storage.objects;
-drop policy if exists "Users can upload own photos" on storage.objects;
+begin;
+
+-- 1) Убираем все прежние политики бакета. Ищем по условию, а не по имени:
+-- политики создавались в панели, и drop по имени с опечаткой молча оставил бы
+-- старый доступ (политики складываются через OR).
+do $$
+declare
+  pol record;
+begin
+  for pol in
+    select policyname from pg_policies
+    where schemaname = 'storage' and tablename = 'objects'
+      and concat_ws(' ', qual, with_check) like '%plant-photos%'
+  loop
+    execute format('drop policy %I on storage.objects', pol.policyname);
+  end loop;
+
+  -- Политика без условия на bucket_id действует на все бакеты, включая наш.
+  -- Сами её не удаляем (она может быть нужна другому бакету) — останавливаемся.
+  for pol in
+    select policyname from pg_policies
+    where schemaname = 'storage' and tablename = 'objects'
+      and permissive = 'PERMISSIVE'
+      and concat_ws(' ', qual, with_check) not like '%bucket_id%'
+  loop
+    raise exception 'Политика "%" на storage.objects открывает все бакеты: удалите или ограничьте её и запустите миграцию снова', pol.policyname;
+  end loop;
+end
+$$;
 
 -- 2) Бакет больше не публичный: /object/public/... отвечает ошибкой.
 update storage.buckets set public = false where id = 'plant-photos';
@@ -58,7 +82,14 @@ create policy "Owners can delete their plant photos"
     )
   );
 
--- Проверка после применения:
---   select policyname, cmd, roles from pg_policies
+commit;
+
+-- ОБЯЗАТЕЛЬНО после применения выполнить оба запроса:
+--
+-- 1. Для plant-photos должны остаться ровно три политики "Owners can ...",
+--    у всех roles = {authenticated}:
+--   select policyname, cmd, roles, qual, with_check from pg_policies
 --   where schemaname = 'storage' and tablename = 'objects';
---   select id, public from storage.buckets where id = 'plant-photos';  -- public = false
+--
+-- 2. public должно быть false:
+--   select id, public from storage.buckets where id = 'plant-photos';

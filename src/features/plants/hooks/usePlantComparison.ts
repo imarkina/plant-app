@@ -11,6 +11,7 @@ import { computeComparisonEmbedding } from '../models/search-embeddings';
 const COMPARE_ENDPOINT = '/api/compare';
 const COMPARE_IMAGE_MIME_TYPE = 'image/jpeg';
 const COMPARISON_FAILED_MESSAGE = 'Не удалось сравнить';
+const IMAGE_MISSING_MESSAGE = 'Не удалось найти фото для сравнения';
 
 interface CompareResponseBody {
   result: PlantComparison;
@@ -62,12 +63,17 @@ export const usePlantComparison = (plantId: string) => {
   }, [plantId]);
 
   const compare = async (first: PhotoEntry, last: PhotoEntry) => {
+    if (!first.imageUrl || !last.imageUrl) {
+      setError(IMAGE_MISSING_MESSAGE);
+      return;
+    }
+
     setLoading(true);
     setError(null);
     try {
       const [firstImageBase64, lastImageBase64] = await Promise.all([
-        imageUrlToBase64(first.imageUrl!),
-        imageUrlToBase64(last.imageUrl!),
+        imageUrlToBase64(first.imageUrl),
+        imageUrlToBase64(last.imageUrl),
       ]);
       const response = await fetch(COMPARE_ENDPOINT, {
         method: 'POST',
