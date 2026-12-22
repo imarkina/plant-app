@@ -35,6 +35,10 @@ function addDays(ts: number, days: number): number {
 }
 
 export function isDueToday(task: CareTask, now: number): boolean {
+  // Для ни разу не выполненной задачи getNextDue возвращает Date.now(), а не переданный now.
+  if (task.lastDoneAt === null) {
+    return true;
+  }
   return getNextDue(task) < addDays(startOfDay(now), 1);
 }
 
